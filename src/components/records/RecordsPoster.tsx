@@ -59,7 +59,7 @@ function Title({ text }: { text: string }) {
     <span className="lx-ptitle-type" aria-hidden="true">
       {[...text.toUpperCase()].map((ch, i) => (
         <span key={i} className="lx-glyph" style={{ ["--i" as string]: i } as React.CSSProperties}>
-          {ch === " " ? " " : ch}
+          {ch === " " ? "\u00a0" : ch}
         </span>
       ))}
     </span>
@@ -108,9 +108,10 @@ function Poster({ api, discs }: { api: PlayerApi; discs: RecordDisc[] }) {
         <p className="lx-plabel lx-pno">
           {pad2(api.index + 1)} / {pad2(discs.length)}
         </p>
-        <h2 className="lx-ptitle">
+        <h2 className="lx-ptitle" data-signature={d.id === "lakkan" ? "" : undefined}>
           <span className="sr-only">{d.title}</span>
-          <Title text={d.title} />
+          {/* the company's own record introduces it, so it carries the signature with the 楽観 seal */}
+          {d.id === "lakkan" ? <LakkanLogo variant="signature" size="feature" /> : <Title text={d.title} />}
         </h2>
         <p className="lx-pkicker">{d.kicker}</p>
         <p className="lx-plead">

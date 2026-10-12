@@ -10,13 +10,22 @@ import type { DiscRecord } from "./types"
 
 /**
  * Lakkan Records: one disc per line of business, each with its own written
- * song, printed in the site's poster inks. A new song is a JSON file in
- * src/data/records/songs, added to the list below and named by a disc.
+ * song, pressed as a picture disc of a public-domain artwork (moon, sea,
+ * mountain, field, pond). A new song is a JSON file in src/data/records/songs,
+ * added to the list below and named by a disc; a new disc's picture is pressed
+ * by scripts/records-picture-discs.py.
  */
-export type RecordDisc = DiscRecord & { kicker: string; lead: string[] }
+export type RecordDisc = DiscRecord & { id: string; kicker: string; lead: string[] }
 
-/** The site's paper, ink and red (globals.css), for the record labels. */
-export const INKS = { paper: "#F4F0E8", ink: "#17221F", red: "#B4382B" }
+/** The artwork on each picture disc (Art Institute of Chicago, public domain, CC0). */
+const ART: Record<string, { title: string; artist: string }> = {
+  lakkan: { title: "Moonrise", artist: "George Inness, 1891" },
+  recruit: { title: "Cliff Walk at Pourville", artist: "Claude Monet, 1882" },
+  "ai-quest": { title: "Under the Wave off Kanagawa", artist: "Katsushika Hokusai, 1830/33" },
+  product: { title: "Hara: Mount Fuji in the Morning", artist: "Utagawa Hiroshige, 1833/34" },
+  method: { title: "Stacks of Wheat (End of Summer)", artist: "Claude Monet, 1890/91" },
+  contact: { title: "Water Lilies", artist: "Claude Monet, 1906" },
+}
 
 const songs = loadSongs({
   rakkan,
@@ -27,10 +36,14 @@ const songs = loadSongs({
   "direct-line": directLine,
 })
 
-export const recordDiscs: RecordDisc[] = loadLakkanDiscs(discsJson, songs).map((d, i) =>
-  pressRecord(d, i, {
-    colors: i % 2 ? [INKS.paper, INKS.ink, INKS.red] : [INKS.paper, INKS.red, INKS.ink],
-    ink: INKS.ink,
-    face: "glyph",
-  }),
-)
+export const recordDiscs: RecordDisc[] = loadLakkanDiscs(discsJson, songs).map((d, i) => {
+  const art = ART[d.id]
+  if (!art) throw new Error(`src/lib/records/catalog.ts: ディスク "${d.id}" の絵がありません（ART に足して scripts/records-picture-discs.py で作る）`)
+  return {
+    ...pressRecord(d, i),
+    id: d.id,
+    src: `/records/discs/${d.id}.webp`,
+    alt: `${d.title} のレコード（${art.artist.split(",")[0]}「${art.title}」）`,
+    credits: [...d.credits, { label: "Art", value: `${art.title} — ${art.artist.split(",")[0]}` }],
+  }
+})
